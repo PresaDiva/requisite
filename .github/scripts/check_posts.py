@@ -112,7 +112,71 @@ def check_infographic(path, front):
             err(path, f"infographic tile {i} 'section' must be one of {', '.join(sorted(TOPICS))}")
 
 
-for path in sorted(glob.glob("_posts/*.md")):
+# Reading-length limits from EDITORIAL.md, enforced for posts dated on or after this day.
+LIMITS_FROM = "2026-12-04"
+LABEL_LIMITS = {
+    "Why it matters:": 25,
+    "What happened:": 35,
+    "Who could be affected and how:": 35,
+    "Actions to take:": 35,
+    "Suggested:": 25,
+}
+
+
+def words(text):
+    text = re.sub(r"\]\([^)]*\)", "]", text)  # drop link targets
+    text = re.sub(r"<?https?://\S+", "", text)
+    return len(re.findall(r"[A-Za-z0-9\u00C0-\u024F$€£%@'.,:;/+-]*[A-Za-z0-9]", text))
+
+
+def check_length(path, front, body):
+    sub = re.search(r'^subject: "(.+)"$', front, re.M)
+    if not sub:
+        err(path, 'front matter needs subject: "<email subject line>" (see EDITORIAL.md)')
+    elif len(sub.group(1)) > 70:
+        err(path, f"subject is {len(sub.group(1))} characters; keep it to 70 or fewer")
+    total = words(body.replace("## ", ""))
+    if total > 900:
+        err(path, f"edition is {total} words; the limit is 900 (see EDITORIAL.md)")
+    stories = 0
+    for block in re.split(r"^## ", body, flags=re.M)[1:]:
+        title, _, rest = block.partition("\n")
+        title = title.strip()
+        paras = [p.strip() for p in re.split(r"\n\s*\n", rest) if p.strip()]
+        if title == "Top 3 today":
+            bullets = [l for l in rest.splitlines() if l.startswith("- ")]
+            if len(bullets) != 3:
+                err(path, f"Top 3 today has {len(bullets)} bullets; it needs exactly 3")
+            for i, b in enumerate(bullets, 1):
+                if words(b) > 25:
+                    err(path, f"Top 3 bullet {i} is {words(b)} words; keep it to 25 or fewer")
+            continue
+        heads = [p for p in paras if re.fullmatch(r"\*\*[^*\n]+\*\*", p)]
+        if title != "Talking point of the day":
+            stories += len(heads)
+            if len(heads) > 2:
+                err(path, f'section "{title}" has {len(heads)} stories; the limit is 2')
+        for p in paras:
+            if p in heads:
+                if words(p) > 12:
+                    err(path, f'headline "{p.strip("*")[:50]}..." is {words(p)} words; keep it to 12 or fewer')
+                continue
+            if p.startswith("Source:"):
+                continue
+            label = next((l for l in LABEL_LIMITS if p.startswith(l)), None)
+            if label:
+                if words(p) - words(label) > LABEL_LIMITS[label]:
+                    err(path, f'"{label}" in "{title}" is {words(p) - words(label)} words; the limit is {LABEL_LIMITS[label]}')
+            else:
+                cap = 70 if title == "Talking point of the day" else 45
+                if words(p) > cap:
+                    err(path, f'a paragraph in "{title}" is {words(p)} words; the limit is {cap}: "{p[:50]}..."')
+    if stories > 7:
+        err(path, f"edition has {stories} stories; the limit is 7")
+
+
+paths = sys.argv[1:] or sorted(glob.glob("_posts/*.md"))
+for path in paths:
     text = open(path, encoding="utf-8").read()
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
@@ -131,6 +195,9 @@ for path in sorted(glob.glob("_posts/*.md")):
         err(path, "contains an em dash")
     if re.search(r"^infographic:", front, re.M):
         check_infographic(path, front)
+    d = re.search(r"^date: (\d{4}-\d{2}-\d{2})", front, re.M)
+    if d and d.group(1) >= LIMITS_FROM:
+        check_length(path, front, body)
 
     headings = re.findall(r"^## (.+)$", body, re.M)
     for h in headings:

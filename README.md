@@ -1,7 +1,7 @@
 # ReQuisite
 
 Public archive of ReQuisite, Chelsea Wilson's daily daily read on data, AI and people, styled to match requstudio.com and published with GitHub Pages (Jekyll).
-Each ReQuisite is a Markdown file in `_posts/` named `YYYY-MM-DD-requisite.md`. The daily scheduled task adds one file per day.
+Each ReQuisite is a Markdown file in `_posts/` named `YYYY-MM-DD-requisite.md`. The daily scheduled task adds one file per day, following the house format in `EDITORIAL.md` (length limits, story selection, voice and the email subject line). Change `EDITORIAL.md` to change how editions read; `.github/scripts/check_posts.py` enforces its limits for posts dated from 2026-12-04.
 
 URLs once GitHub Pages is on:
 - Archive of all ReQuisites: https://presadiva.github.io/requisite/
@@ -15,7 +15,7 @@ URLs once GitHub Pages is on:
 
 The sign-up forms post to Buttondown (https://buttondown.com). To turn email delivery on:
 1. Create a Buttondown newsletter named ReQuisite. If the username is not `requisite`, change `newsletter.username` in `_config.yml` and the two URLs in `hostinger-embed.html`.
-2. Add Buttondown's RSS-to-email feature and point it at https://presadiva.github.io/requisite/latest.xml so each new edition is emailed automatically.
+2. Add Buttondown's RSS-to-email feature (the email subject is the post's `subject:` front matter, falling back to its title) and point it at https://presadiva.github.io/requisite/latest.xml so each new edition is emailed automatically.
    `latest.xml` only ever carries the newest weekday (Monday to Friday) edition, so the newsletter goes out on weekdays only. Weekend editions are still published on the website; Buttondown simply sees no new item on Saturday or Sunday. To email every day again, remove the weekday filter in `latest.xml`.
 3. In Buttondown, pick the plainest email template so its own header and footer don't double up with ReQuisite's. Buttondown still adds its unsubscribe footer.
 

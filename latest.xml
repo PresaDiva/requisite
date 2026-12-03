@@ -25,7 +25,8 @@ sitemap: false
   {%- capture branded %}{% include email-edition.html post=post %}{% endcapture %}
   <lastBuildDate>{{ post.date | date_to_rfc822 }}</lastBuildDate>
   <item>
-    <title>{{ post.title | xml_escape }}</title>
+    {%- comment -%} The item title becomes the email subject line: the post's hook when it has one. {%- endcomment %}
+    <title>{{ post.subject | default: post.title | xml_escape }}</title>
     <link>{{ post.url | absolute_url }}</link>
     <guid isPermaLink="true">{{ post.url | absolute_url }}</guid>
     <pubDate>{{ post.date | date_to_rfc822 }}</pubDate>

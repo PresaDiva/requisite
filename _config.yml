@@ -17,6 +17,7 @@ markdown: kramdown
 # Publish posts dated later today (their date carries a 07:30 -0400 time stamp).
 future: true
 exclude:
+  - EDITORIAL.md
   - README.md
   - hostinger-embed.html
   - ci
